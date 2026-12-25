@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIAP-E-IJAZAH — SMKS Kesehatan Fania Salsabila</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom scrollbar halus */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Pola sertifikat halus untuk Live Ijazah Preview */
+    .ijazah-card {
+      background-image:
+        radial-gradient(circle at top right, rgba(16, 185, 129, 0.08), transparent 55%),
+        radial-gradient(circle at bottom left, rgba(20, 184, 166, 0.08), transparent 55%);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- Toast / Message Box (Pengganti alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Modal Konfirmasi Hapus (Pengganti confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
+        </div>
+        <div>
+          <h3 id="confirm-title" class="text-base font-semibold text-slate-900">Konfirmasi Tindakan</h3>
+          <p id="confirm-message" class="text-sm text-slate-600 mt-1">Apakah Anda yakin ingin melanjutkan?</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 mt-6">
+        <button id="confirm-cancel" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+        <button id="confirm-ok" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 transition">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header & Navigasi Utama -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-3">
+        <!-- Identitas Sekolah -->
+        <div class="flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shadow-sm shadow-emerald-600/20 shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.438 60.438 0 00-.491 6.347A48.62 48.62 0 0112 20.904a48.62 48.62 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.636 50.636 0 00-2.658-.813A59.906 59.906 0 0112 3.493a59.903 59.903 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">SIAP-E-IJAZAH</h1>
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80">66 Kolom Lengkap</span>
+            </div>
+            <p class="text-xs sm:text-[13px] text-slate-500">SMKS Kesehatan Fania Salsabila • Kec. Kota Baru, Kota Jambi, Prov. Jambi</p>
+          </div>
+        </div>
+
+        <!-- Navigasi Tab Utama -->
+        <nav class="flex items-center gap-1 bg-slate-100/90 p-1 rounded-2xl border border-slate-200/70 overflow-x-auto">
+          <button type="button" data-main-tab="input" class="main-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 bg-white text-emerald-700 shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>
+            Input Data Siswa
+          </button>
+          <button type="button" data-main-tab="rekap" class="main-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0112 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25"/></svg>
+            Rekap Database
+            <span id="nav-count-badge" class="ml-0.5 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-200 text-slate-700 font-bold tabular-nums">0</span>
+          </button>
+          <button type="button" data-main-tab="export" class="main-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+            Export & Koneksi Sheets
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ========================================== -->
+    <!-- TAB 1: INPUT DATA SISWA (WIZARD + PREVIEW) -->
+    <!-- ========================================== -->
+    <section id="tab-input" class="space-y-5">
+      <!-- Bar Aksi Atas & Legenda Badge -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+          <span class="text-slate-500 font-medium mr-1">Panduan Sumber Dokumen:</span>
+          <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">KARTU KELUARGA (KK)</span>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">IJAZAH SEBELUMNYA / SKHUN</span>
+          <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">KRITIS IJAZAH</span>
+          <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">DATA PELENGKAP</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="edit-mode-indicator" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+            Mode Edit Baris #<span id="edit-row-no"></span>
+          </span>
+          <button id="btn-load-sample" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/></svg>
+            Muat Data Contoh
+          </button>
+          <button id="btn-reset-form" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+            Reset Form
+          </button>
+        </div>
+      </div>
+
+      <!-- Layout 2 Kolom: Form Wizard (Kiri) + Live Ijazah Preview (Kanan) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Kolom Kiri: Form Wizard 7 Step (66 Kolom) -->
+        <div class="lg:col-span-8 space-y-4">
+          <!-- Stepper Navigation -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-2 shadow-sm overflow-x-auto">
+            <div id="stepper-nav" class="flex items-center gap-1 min-w-max">
+              <!-- Diisi dinamis oleh JS -->
+            </div>
+          </div>
+
+          <!-- Checklist Konfirmasi KK & Ijazah -->
+          <label class="flex items-start gap-3 bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-4 cursor-pointer hover:bg-emerald-50 transition">
+            <input id="chk-verified" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-emerald-300 text-emerald-600 focus:ring-emerald-500" />
+            <div class="text-xs sm:text-sm text-emerald-950 leading-relaxed">
+              <span class="font-semibold">Konfirmasi Verifikasi Dokumen:</span> Saya memastikan data yang diinput sudah dicocokkan persis dengan <strong>Kartu Keluarga (KK)</strong> dan <strong>Ijazah asli</strong> sebelumnya tanpa ada kesalahan ketik.
+            </div>
+          </label>
+
+          <!-- Form Container -->
+          <form id="student-form" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden" novalidate>
+            <!-- Header Step Aktif -->
+            <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between gap-4">
+              <div>
+                <p id="step-meta" class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Langkah 1 dari 7</p>
+                <h2 id="step-title" class="text-lg font-bold text-slate-900">Identitas & Kependudukan</h2>
+              </div>
+              <span id="step-count-pill" class="px-3 py-1 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600">10 Kolom</span>
+            </div>
+
+            <!-- Isi Step (Dinamis dari definisi 66 kolom) -->
+            <div id="form-steps-container" class="p-6"></div>
+
+            <!-- Footer Navigasi Step -->
+            <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <button id="btn-prev-step" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition disabled:opacity-40 disabled:cursor-not-allowed">
+                ← Sebelumnya
+              </button>
+              <div class="flex items-center gap-2 justify-end">
+                <button id="btn-next-step" type="button" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-slate-800 hover:bg-slate-900 transition">
+                  Langkah Berikutnya →
+                </button>
+                <button id="btn-save-student" type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm shadow-emerald-600/20 transition flex items-center gap-2">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+                  <span id="btn-save-label">Kirim & Simpan ke Spreadsheet</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Kolom Kanan: Live Ijazah Preview & Status Validasi -->
+        <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
+          <!-- Progres 66 Kolom -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-600">Kelengkapan Data</span>
+              <span id="progress-text" class="text-xs font-bold text-emerald-700 tabular-nums">0 / 66 Kolom</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+              <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <!-- Status Validasi Digit Penting -->
+            <div class="grid grid-cols-3 gap-2 mt-4">
+              <div id="val-nisn" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-center">
+                <p class="text-[10px] font-semibold text-slate-500 uppercase">NISN (10)</p>
+                <p class="text-xs font-bold text-slate-400 mt-0.5 tabular-nums">0/10</p>
+              </div>
+              <div id="val-nik" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-center">
+                <p class="text-[10px] font-semibold text-slate-500 uppercase">NIK (16)</p>
+                <p class="text-xs font-bold text-slate-400 mt-0.5 tabular-nums">0/16</p>
+              </div>
+              <div id="val-kk" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-center">
+                <p class="text-[10px] font-semibold text-slate-500 uppercase">No KK (16)</p>
+                <p class="text-xs font-bold text-slate-400 mt-0.5 tabular-nums">0/16</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kartu Live Pratinjau Kritis Ijazah -->
+          <div class="ijazah-card bg-white rounded-2xl border-2 border-emerald-600/20 shadow-sm overflow-hidden">
+            <div class="bg-gradient-to-r from-emerald-700 to-teal-700 px-5 py-3.5 text-white flex items-center justify-between">
+              <div>
+                <p class="text-[10px] font-semibold uppercase tracking-widest text-emerald-100">Live Preview</p>
+                <h3 class="text-sm font-bold">Pratinjau Kritis Ijazah</h3>
+              </div>
+              <svg class="w-6 h-6 text-emerald-200" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+            </div>
+            <div class="p-5 space-y-3 text-sm">
+              <div class="text-center pb-3 border-b border-dashed border-slate-200">
+                <p class="text-[10px] uppercase tracking-widest text-slate-500">SMKS Kesehatan Fania Salsabila</p>
+                <p class="text-[10px] text-slate-400">Kota Jambi • Provinsi Jambi</p>
+              </div>
+              <div>
+                <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Nama Lengkap (ALL CAPS)</p>
+                <p id="prev-nama" class="text-base font-extrabold text-slate-900 tracking-wide mt-0.5 break-words">—</p>
+              </div>
+              <div class="grid grid-cols-1 gap-2.5">
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Tempat, Tanggal Lahir</p>
+                  <p id="prev-ttl" class="font-semibold text-slate-800 mt-0.5">—</p>
+                </div>
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Nama Orang Tua (Ayah)</p>
+                  <p id="prev-ayah" class="font-semibold text-slate-800 mt-0.5">—</p>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">NISN</p>
+                    <p id="prev-nisn" class="font-bold text-emerald-700 tabular-nums mt-0.5">—</p>
+                  </div>
+                  <div>
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">No. Peserta Ujian</p>
+                    <p id="prev-un" class="font-semibold text-slate-800 tabular-nums mt-0.5 break-all">—</p>
+                  </div>
+                </div>
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Sekolah Asal</p>
+                  <p id="prev-sekolah" class="font-semibold text-slate-800 mt-0.5">—</p>
+                </div>
+                <div class="pt-2 border-t border-dashed border-slate-200 flex items-center justify-between gap-2">
+                  <div>
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-amber-700">No. Seri Ijazah</p>
+                    <p id="prev-seri" class="text-xs font-bold text-slate-900 tabular-nums mt-0.5">—</p>
+                  </div>
+                  <span id="prev-verified-pill" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">Belum Diverifikasi</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: REKAP DATABASE SPREADSHEET OTOMATIS -->
+    <!-- ========================================== -->
+    <section id="tab-rekap" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Rekap Database Spreadsheet Otomatis</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Tersimpan otomatis di browser (<code class="text-emerald-700 font-semibold">localStorage</code>) dengan struktur persis 66 kolom Dapodik.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Search -->
+          <div class="relative">
+            <input id="rekap-search" type="text" placeholder="Cari nama, NISN, NIK..." class="pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 w-56" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+          </div>
+          <!-- Filter Rombel -->
+          <select id="rekap-filter-rombel" class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+            <option value="">Semua Rombel</option>
+          </select>
+          <!-- Toggle Ringkas vs 66 Kolom -->
+          <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/70 text-xs font-semibold">
+            <button type="button" id="btn-view-compact" class="px-3 py-1.5 rounded-lg bg-white text-emerald-700 shadow-sm transition">Ringkas</button>
+            <button type="button" id="btn-view-all66" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Semua 66 Kolom</button>
+          </div>
+          <button type="button" id="btn-clear-all" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">
+            Kosongkan
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabel Rekap -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto max-h-[65vh]">
+          <table class="w-full text-left border-collapse">
+            <thead id="rekap-thead" class="bg-slate-50 border-b border-slate-200 sticky top-0 z-10 text-[11px] font-bold uppercase tracking-wider text-slate-600"></thead>
+            <tbody id="rekap-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+        <div id="rekap-empty" class="hidden py-14 px-6 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/></svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-700">Belum ada data siswa tersimpan</p>
+          <p class="text-xs text-slate-500 mt-1">Silakan input data siswa di tab <strong>Input Data Siswa</strong> atau klik <strong>Muat Data Contoh</strong>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: EXPORT & KONEKSI GOOGLE SHEETS      -->
+    <!-- ========================================== -->
+    <section id="tab-export" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Kartu Export File -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm space-y-5">
+          <div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">1-Klik Download</span>
+            <h2 class="text-lg font-bold text-slate-900 mt-3">Export Data Persis 66 Kolom Dapodik</h2>
+            <p class="text-sm text-slate-600 mt-1">File diunduh menggunakan urutan persis 66 header dari file <strong>BLANGKO PERSIAPAN IJAZAH.xlsx</strong> lengkap dengan UTF-8 BOM agar karakter dan angka langsung rapi di Microsoft Excel.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+            <div>
+              <p class="text-xs text-slate-500">Total baris siap diekspor</p>
+              <p id="export-row-count" class="text-2xl font-extrabold text-slate-900 tabular-nums">0 Siswa</p>
+            </div>
+            <button id="btn-export-csv" type="button" class="px-5 py-3 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm shadow-emerald-600/20 transition flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+              Download Excel / CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Kartu Webhook Google Sheets -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm space-y-4">
+          <div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">Backend Otomatis (Opsional)</span>
+            <h2 class="text-lg font-bold text-slate-900 mt-3">Koneksi Otomatis ke Google Sheets</h2>
+            <p class="text-sm text-slate-600 mt-1">Masukkan URL Web App Google Apps Script di bawah ini. Setiap kali tombol <strong>Simpan ke Database</strong> diklik, data otomatis masuk menjadi baris baru di spreadsheet Anda.</p>
+          </div>
+          <div class="space-y-2">
+            <label for="webhook-url" class="text-xs font-semibold text-slate-700">URL Webhook Google Apps Script (doPost)</label>
+            <div class="flex gap-2">
+              <input id="webhook-url" type="url" placeholder="https://script.google.com/macros/s/XXXX/exec" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+              <button id="btn-save-webhook" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-slate-800 hover:bg-slate-900 transition shrink-0">Simpan URL</button>
+            </div>
+            <p id="webhook-status" class="text-xs text-slate-500">Status: Belum terhubung (hanya menyimpan ke browser).</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panduan & Kode Google Apps Script -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Kode Google Apps Script Siap Salin</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Buka Google Sheets → <strong>Ekstensi</strong> → <strong>Apps Script</strong> → Tempel kode ini → <strong>Deploy</strong> sebagai <em>Web App</em> (Akses: <em>Anyone</em>).</p>
+          </div>
+          <button id="btn-copy-gas" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition self-start sm:self-auto">
+            Salin Kode Script
+          </button>
+        </div>
+        <pre id="gas-code-block" class="bg-slate-900 text-emerald-100 p-5 rounded-2xl text-xs overflow-x-auto leading-relaxed font-mono">function doPost(e) {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    var payload = JSON.parse(e.postData.contents);
+    var headers = payload.headers;
+    var row = payload.row;
+
+    // Jika sheet masih kosong, tulis 66 header otomatis di baris 1
+    if (sheet.getLastRow() === 0 && headers && headers.length) {
+      sheet.appendRow(headers);
+    }
+
+    // Tambahkan baris data siswa baru secara otomatis
+    sheet.appendRow(row);
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'success' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}</pre>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. DEFINISI SKEMA 66 KOLOM LENGKAP (PERSIS BLANGKO PERSIAPAN IJAZAH.xlsx)
+     * =========================================================================
+     */
+    const BADGES = {
+      KK: { label: 'KARTU KELUARGA (KK)', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
+      IJAZAH: { label: 'IJAZAH SEBELUMNYA / SKHUN', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+      KRITIS: { label: 'KRITIS IJAZAH', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+      PELENGKAP: { label: 'DATA PELENGKAP', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+    };
+
+    const PENDIDIKAN_OPT = ['', 'Tidak sekolah', 'Putus SD', 'SD sederajat', 'SMP sederajat', 'SMA sederajat', 'D1', 'D2', 'D3', 'D4/S1', 'S2', 'S3'];
+    const PENGHASILAN_OPT = ['', 'Tidak Berpenghasilan', 'Kurang dari Rp. 500.000', 'Rp. 500.000 - Rp. 999.999', 'Rp. 1.000.000 - Rp. 1.999.999', 'Rp. 2.000.000 - Rp. 4.999.999', 'Rp. 5.000.000 - Rp. 20.000.000', 'Lebih dari Rp. 20.000.000'];
+
+    const STEPS = [
+      {
+        id: 1,
+        short: 'Identitas',
+        title: 'Identitas & Kependudukan',
+        fields: [
+          { key: 'no', header: 'No', label: 'No (Otomatis)', type: 'text', readonly: true, badge: ['PELENGKAP'] },
+          { key: 'nama', header: 'Nama', label: 'Nama Lengkap Siswa', type: 'text', placeholder: 'Sesuai Ijazah & Akta', badge: ['KRITIS', 'KK'] },
+          { key: 'nipd', header: 'NIPD', label: 'NIPD', type: 'text', tabular: true, badge: ['PELENGKAP'] },
+          { key: 'jk', header: 'JK', label: 'Jenis Kelamin', type: 'select', options: ['', 'L', 'P'], badge: ['KK'] },
+          { key: 'nisn', header: 'NISN', label: 'NISN (10 Digit)', type: 'digits', maxLen: 10, tabular: true, placeholder: '10 digit angka', badge: ['KRITIS', 'IJAZAH'] },
+          { key: 'tempat_lahir', header: 'Tempat Lahir', label: 'Tempat Lahir', type: 'text', placeholder: 'Contoh: Jambi', badge: ['KRITIS', 'KK'] },
+          { key: 'tanggal_lahir', header: 'Tanggal Lahir', label: 'Tanggal Lahir', type: 'date', badge: ['KRITIS', 'KK'] },
+          { key: 'nik', header: 'NIK', label: 'NIK Siswa (16 Digit)', type: 'digits', maxLen: 16, tabular: true, placeholder: '16 digit sesuai KK', badge: ['KK'] },
+          { key: 'agama', header: 'Agama', label: 'Agama', type: 'select', options: ['', 'Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Khonghucu', 'Lainnya'], badge: ['KK'] },
+          { key: 'no_akta', header: 'No Registrasi Akta Lahir', label: 'No. Registrasi Akta Lahir', type: 'text', tabular: true, badge: ['KK'] },
+        ]
+      },
+      {
+        id: 2,
+        short: 'Alamat',
+        title: 'Alamat, Domisili & Akses',
+        fields: [
+          { key: 'alamat', header: 'Alamat', label: 'Alamat Lengkap', type: 'text', colSpan: 2, badge: ['KK'] },
+          { key: 'rt', header: 'RT', label: 'RT', type: 'digits', maxLen: 4, tabular: true, badge: ['KK'] },
+          { key: 'rw', header: 'RW', label: 'RW', type: 'digits', maxLen: 4, tabular: true, badge: ['KK'] },
+          { key: 'dusun', header: 'Dusun', label: 'Dusun', type: 'text', badge: ['KK'] },
+          { key: 'kelurahan', header: 'Kelurahan', label: 'Kelurahan / Desa', type: 'text', badge: ['KK'] },
+          { key: 'kecamatan', header: 'Kecamatan', label: 'Kecamatan', type: 'text', badge: ['KK'] },
+          { key: 'kode_pos', header: 'Kode Pos', label: 'Kode Pos (5 Digit)', type: 'digits', maxLen: 5, tabular: true, badge: ['PELENGKAP'] },
+          { key: 'jenis_tinggal', header: 'Jenis Tinggal', label: 'Jenis Tinggal', type: 'select', options: ['', 'Bersama orang tua', 'Wali', 'Kost', 'Asrama', 'Panti asuhan', 'Lainnya'], badge: ['PELENGKAP'] },
+          { key: 'transportasi', header: 'Alat Transportasi', label: 'Alat Transportasi', type: 'select', options: ['', 'Jalan kaki', 'Kendaraan pribadi', 'Kendaraan umum', 'Ojek', 'Antar jemput', 'Lainnya'], badge: ['PELENGKAP'] },
+          { key: 'lintang', header: 'Lintang', label: 'Lintang (Latitude)', type: 'text', tabular: true, placeholder: 'Contoh: -1.6101', badge: ['PELENGKAP'] },
+          { key: 'bujur', header: 'Bujur', label: 'Bujur (Longitude)', type: 'text', tabular: true, placeholder: 'Contoh: 103.6131', badge: ['PELENGKAP'] },
+        ]
+      },
+      {
+        id: 3,
+        short: 'Kontak & KK',
+        title: 'Kontak & Keluarga Inti',
+        fields: [
+          { key: 'telepon', header: 'Telepon', label: 'Telepon Rumah', type: 'tel', tabular: true, badge: ['PELENGKAP'] },
+          { key: 'hp', header: 'HP', label: 'Nomor HP / WhatsApp', type: 'tel', tabular: true, badge: ['PELENGKAP'] },
+          { key: 'email', header: 'E-Mail', label: 'E-Mail', type: 'email', badge: ['PELENGKAP'] },
+          { key: 'no_kk', header: 'No KK', label: 'Nomor Kartu Keluarga (16 Digit)', type: 'digits', maxLen: 16, tabular: true, placeholder: '16 digit angka', badge: ['KK'] },
+          { key: 'anak_ke', header: 'Anak ke-berapa', label: 'Anak ke-berapa', type: 'number', badge: ['KK'] },
+          { key: 'jml_saudara', header: 'Jml. Saudara Kandung', label: 'Jumlah Saudara Kandung', type: 'number', badge: ['KK'] },
+        ]
+      },
+      {
+        id: 4,
+        short: 'Orang Tua / Wali',
+        title: 'Data Orang Tua & Wali',
+        fields: [
+          { section: 'Data Ayah Kandung (6 Kolom)' },
+          { key: 'ayah_nama', header: 'Ayah - Nama', label: 'Nama Ayah', type: 'text', badge: ['KK', 'KRITIS'] },
+          { key: 'ayah_tahun', header: 'Ayah - Tahun Lahir', label: 'Tahun Lahir Ayah', type: 'digits', maxLen: 4, tabular: true, badge: ['KK'] },
+          { key: 'ayah_pendidikan', header: 'Ayah - Jenjang Pendidikan', label: 'Pendidikan Ayah', type: 'select', options: PENDIDIKAN_OPT, badge: ['KK'] },
+          { key: 'ayah_pekerjaan', header: 'Ayah - Pekerjaan', label: 'Pekerjaan Ayah', type: 'text', badge: ['KK'] },
+          { key: 'ayah_penghasilan', header: 'Ayah - Penghasilan', label: 'Penghasilan Ayah', type: 'select', options: PENGHASILAN_OPT, badge: ['PELENGKAP'] },
+          { key: 'ayah_nik', header: 'Ayah - NIK', label: 'NIK Ayah (16 Digit)', type: 'digits', maxLen: 16, tabular: true, badge: ['KK'] },
+
+          { section: 'Data Ibu Kandung (6 Kolom)' },
+          { key: 'ibu_nama', header: 'Ibu - Nama', label: 'Nama Ibu', type: 'text', badge: ['KK', 'KRITIS'] },
+          { key: 'ibu_tahun', header: 'Ibu - Tahun Lahir', label: 'Tahun Lahir Ibu', type: 'digits', maxLen: 4, tabular: true, badge: ['KK'] },
+          { key: 'ibu_pendidikan', header: 'Ibu - Jenjang Pendidikan', label: 'Pendidikan Ibu', type: 'select', options: PENDIDIKAN_OPT, badge: ['KK'] },
+          { key: 'ibu_pekerjaan', header: 'Ibu - Pekerjaan', label: 'Pekerjaan Ibu', type: 'text', badge: ['KK'] },
+          { key: 'ibu_penghasilan', header: 'Ibu - Penghasilan', label: 'Penghasilan Ibu', type: 'select', options: PENGHASILAN_OPT, badge: ['PELENGKAP'] },
+          { key: 'ibu_nik', header: 'Ibu - NIK', label: 'NIK Ibu (16 Digit)', type: 'digits', maxLen: 16, tabular: true, badge: ['KK'] },
+
+          { section: 'Data Wali (Opsional — 6 Kolom)', toggleKey: 'has_wali' },
+          { key: 'wali_nama', header: 'Wali - Nama', label: 'Nama Wali', type: 'text', group: 'wali', badge: ['PELENGKAP'] },
+          { key: 'wali_tahun', header: 'Wali - Tahun Lahir', label: 'Tahun Lahir Wali', type: 'digits', maxLen: 4, tabular: true, group: 'wali', badge: ['PELENGKAP'] },
+          { key: 'wali_pendidikan', header: 'Wali - Jenjang Pendidikan', label: 'Pendidikan Wali', type: 'select', options: PENDIDIKAN_OPT, group: 'wali', badge: ['PELENGKAP'] },
+          { key: 'wali_pekerjaan', header: 'Wali - Pekerjaan', label: 'Pekerjaan Wali', type: 'text', group: 'wali', badge: ['PELENGKAP'] },
+          { key: 'wali_penghasilan', header: 'Wali - Penghasilan', label: 'Penghasilan Wali', type: 'select', options: PENGHASILAN_OPT, group: 'wali', badge: ['PELENGKAP'] },
+          { key: 'wali_nik', header: 'Wali - NIK', label: 'NIK Wali (16 Digit)', type: 'digits', maxLen: 16, tabular: true, group: 'wali', badge: ['PELENGKAP'] },
+        ]
+      },
+      {
+        id: 5,
+        short: 'Akademik',
+        title: 'Akademik & Kelulusan',
+        fields: [
+          { key: 'rombel', header: 'Rombel Saat Ini', label: 'Rombel Saat Ini', type: 'text', placeholder: 'Contoh: XII Keperawatan 1', badge: ['PELENGKAP'] },
+          { key: 'sekolah_asal', header: 'Sekolah Asal', label: 'Sekolah Asal (SMP/MTs)', type: 'text', badge: ['IJAZAH'] },
+          { key: 'skhun', header: 'SKHUN', label: 'Nomor SKHUN', type: 'text', tabular: true, badge: ['IJAZAH'] },
+          { key: 'no_peserta_un', header: 'No Peserta Ujian Nasional', label: 'No. Peserta Ujian Nasional', type: 'text', tabular: true, badge: ['IJAZAH'] },
+          { key: 'no_seri_ijazah', header: 'No Seri Ijazah', label: 'No. Seri Ijazah', type: 'text', tabular: true, placeholder: 'M-SMK/K13/...', badge: ['KRITIS'] },
+        ]
+      },
+      {
+        id: 6,
+        short: 'Bansos & Bank',
+        title: 'Bantuan Sosial & Perbankan',
+        fields: [
+          { key: 'penerima_kps', header: 'Penerima KPS', label: 'Penerima KPS', type: 'select', options: ['Tidak', 'Ya'], badge: ['PELENGKAP'] },
+          { key: 'no_kps', header: 'No. KPS', label: 'No. KPS', type: 'text', tabular: true, cond: { key: 'penerima_kps', eq: 'Ya' }, badge: ['PELENGKAP'] },
+          { key: 'penerima_kip', header: 'Penerima KIP', label: 'Penerima KIP', type: 'select', options: ['Tidak', 'Ya'], badge: ['PELENGKAP'] },
+          { key: 'no_kip', header: 'Nomor KIP', label: 'Nomor KIP', type: 'text', tabular: true, cond: { key: 'penerima_kip', eq: 'Ya' }, badge: ['PELENGKAP'] },
+          { key: 'nama_kip', header: 'Nama di KIP', label: 'Nama di KIP', type: 'text', cond: { key: 'penerima_kip', eq: 'Ya' }, badge: ['PELENGKAP'] },
+          { key: 'no_kks', header: 'Nomor KKS', label: 'Nomor KKS', type: 'text', tabular: true, badge: ['PELENGKAP'] },
+          { key: 'bank', header: 'Bank', label: 'Nama Bank', type: 'text', badge: ['PELENGKAP'] },
+          { key: 'no_rekening', header: 'Nomor Rekening Bank', label: 'Nomor Rekening Bank', type: 'text', tabular: true, badge: ['PELENGKAP'] },
+          { key: 'rekening_nama', header: 'Rekening Atas Nama', label: 'Rekening Atas Nama', type: 'text', badge: ['PELENGKAP'] },
+          { key: 'layak_pip', header: 'Layak PIP (usulan dari sekolah)', label: 'Layak PIP (usulan sekolah)', type: 'select', options: ['Tidak', 'Ya'], badge: ['PELENGKAP'] },
+          { key: 'alasan_pip', header: 'Alasan Layak PIP', label: 'Alasan Layak PIP', type: 'text', cond: { key: 'layak_pip', eq: 'Ya' }, badge: ['PELENGKAP'] },
+        ]
+      },
+      {
+        id: 7,
+        short: 'Fisik & Jarak',
+        title: 'Fisik, Jarak & Kebutuhan Khusus',
+        fields: [
+          { key: 'kebutuhan_khusus', header: 'Kebutuhan Khusus', label: 'Kebutuhan Khusus', type: 'select', options: ['Tidak ada', 'Netra', 'Rungu', 'Grahita ringan', 'Grahita sedang', 'Daksa ringan', 'Daksa sedang', 'Laras', 'Wicara', 'Tuna ganda', 'Hiper aktif', 'Cerdas istimewa', 'Bakat istimewa', 'Kesulitan belajar', 'Indigo', 'Down syndrome', 'Autis'], badge: ['PELENGKAP'] },
+          { key: 'berat_badan', header: 'Berat Badan', label: 'Berat Badan (kg)', type: 'number', badge: ['PELENGKAP'] },
+          { key: 'tinggi_badan', header: 'Tinggi Badan', label: 'Tinggi Badan (cm)', type: 'number', badge: ['PELENGKAP'] },
+          { key: 'lingkar_kepala', header: 'Lingkar Kepala', label: 'Lingkar Kepala (cm)', type: 'number', badge: ['PELENGKAP'] },
+          { key: 'jarak_sekolah', header: 'Jarak Rumah ke Sekolah (KM)', label: 'Jarak Rumah ke Sekolah (KM)', type: 'number', badge: ['PELENGKAP'] },
+        ]
+      }
+    ];
+
+    // Daftar datar tepat 66 kolom
+    const ALL_FIELDS = STEPS.flatMap(s => s.fields.filter(f => f.key));
+    const ALL_HEADERS = ALL_FIELDS.map(f => f.header);
+
+    const STORAGE_KEY = 'sip_ijazah_2026_records_v1';
+    const WEBHOOK_KEY = 'sip_ijazah_2026_webhook_v1';
+
+    let currentStep = 0;
+    let records = [];
+    let editingIndex = null;
+    let hasWali = false;
+    let rekapViewMode = 'compact'; // 'compact' | 'all66'
+
+    // =========================================================================
+    // 2. UTILITAS (TOAST, MODAL, LOCALSTORAGE)
+    // =========================================================================
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-700',
+        error: 'bg-rose-600 text-white border-rose-700',
+        info: 'bg-slate-800 text-white border-slate-900',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    let confirmCallback = null;
+    function openConfirm(title, message, onOk) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onOk;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    document.getElementById('confirm-cancel').addEventListener('click', () => {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      document.getElementById('confirm-modal').classList.remove('flex');
+      confirmCallback = null;
+    });
+    document.getElementById('confirm-ok').addEventListener('click', () => {
+      if (confirmCallback) confirmCallback();
+      document.getElementById('confirm-modal').classList.add('hidden');
+      document.getElementById('confirm-modal').classList.remove('flex');
+      confirmCallback = null;
+    });
+
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        records = raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        records = [];
+      }
+      updateCounts();
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      updateCounts();
+    }
+
+    function updateCounts() {
+      document.getElementById('nav-count-badge').textContent = records.length;
+      document.getElementById('export-row-count').textContent = `${records.length} Siswa`;
+      const noInput = document.querySelector('[data-field-key="no"]');
+      if (noInput && editingIndex === null) {
+        noInput.value = records.length + 1;
+      }
+    }
+
+    // =========================================================================
+    // 3. RENDER FORM 7 STEP (66 KOLOM)
+    // =========================================================================
+    function renderStepper() {
+      const nav = document.getElementById('stepper-nav');
+      nav.innerHTML = STEPS.map((s, idx) => {
+        const active = idx === currentStep;
+        return `
+          <button type="button" data-step-idx="${idx}" class="step-pill px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition whitespace-nowrap ${
+            active ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
+          }">
+            <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+              active ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+            }">${s.id}</span>
+            ${s.short}
+          </button>
+        `;
+      }).join('');
+
+      nav.querySelectorAll('.step-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentStep = Number(btn.dataset.stepIdx);
+          updateStepVisibility();
+        });
+      });
+    }
+
+    function renderFormSteps() {
+      const container = document.getElementById('form-steps-container');
+      container.innerHTML = STEPS.map((s, idx) => {
+        const itemsHtml = s.fields.map(f => {
+          if (f.section) {
+            if (f.toggleKey === 'has_wali') {
+              return `
+                <div class="col-span-full pt-4 mt-2 border-t border-slate-100 flex items-center justify-between gap-3">
+                  <h4 class="text-sm font-bold text-slate-800">${f.section}</h4>
+                  <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
+                    <input id="toggle-wali" type="checkbox" class="rounded text-emerald-600 focus:ring-emerald-500" />
+                    Siswa memiliki Wali
+                  </label>
+                </div>
+              `;
+            }
+            return `
+              <div class="col-span-full ${f.section.startsWith('Data Ibu') ? 'pt-4 mt-2 border-t border-slate-100' : ''}">
+                <h4 class="text-sm font-bold text-slate-800">${f.section}</h4>
+              </div>
+            `;
+          }
+
+          const badgesHtml = (f.badge || []).map(b =>
+            `<span class="px-1.5 py-0.5 text-[9px] font-bold rounded border ${BADGES[b].cls}">${BADGES[b].label}</span>`
+          ).join('');
+
+          const inputCls = `w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-500 transition ${f.tabular ? 'tabular-nums' : ''} ${f.readonly ? 'bg-slate-50 text-slate-500' : ''}`;
+
+          let inputEl = '';
+          if (f.type === 'select') {
+            inputEl = `<select data-field-key="${f.key}" class="${inputCls}">
+              ${f.options.map(opt => `<option value="${opt}">${opt === '' ? '— Pilih —' : opt}</option>`).join('')}
+            </select>`;
+          } else {
+            const inputType = f.type === 'digits' ? 'text' : f.type;
+            inputEl = `<input type="${inputType}" data-field-key="${f.key}" ${f.maxLen ? `maxlength="${f.maxLen}"` : ''} ${f.readonly ? 'readonly' : ''} ${f.placeholder ? `placeholder="${f.placeholder}"` : ''} ${f.type === 'digits' ? 'inputmode="numeric"' : ''} class="${inputCls}" />`;
+          }
+
+          return `
+            <div data-wrapper-key="${f.key}" ${f.group ? `data-group="${f.group}"` : ''} ${f.cond ? `data-cond-key="${f.cond.key}" data-cond-eq="${f.cond.eq}"` : ''} class="${f.colSpan === 2 ? 'sm:col-span-2' : ''} space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-1">
+                <label class="text-xs font-semibold text-slate-700">${f.label}</label>
+                <div class="flex flex-wrap gap-1">${badgesHtml}</div>
+              </div>
+              ${inputEl}
+              ${f.type === 'digits' && f.maxLen >= 10 ? `<p data-hint-key="${f.key}" class="text-[11px] text-slate-400 tabular-nums">0 / ${f.maxLen} digit</p>` : ''}
+            </div>
+          `;
+        }).join('');
+
+        return `<div data-step-panel="${idx}" class="grid grid-cols-1 sm:grid-cols-2 gap-4 ${idx === 0 ? '' : 'hidden'}">${itemsHtml}</div>`;
+      }).join('');
+
+      // Listener angka saja + live update
+      container.querySelectorAll('input, select').forEach(el => {
+        el.addEventListener('input', e => {
+          const key = e.target.dataset.fieldKey;
+          if (!key) return;
+          const fieldDef = ALL_FIELDS.find(x => x.key === key);
+          if (fieldDef && fieldDef.type === 'digits') {
+            e.target.value = e.target.value.replace(/\D/g, '').slice(0, fieldDef.maxLen || 30);
+          }
+          applyConditionalFields();
+          updateLivePreviewAndProgress();
+        });
+        el.addEventListener('change', () => {
+          applyConditionalFields();
+          updateLivePreviewAndProgress();
+        });
+      });
+
+      const waliChk = document.getElementById('toggle-wali');
+      if (waliChk) {
+        waliChk.addEventListener('change', e => {
+          hasWali = e.target.checked;
+          applyConditionalFields();
+        });
+      }
+
+      applyConditionalFields();
+      updateStepVisibility();
+    }
+
+    function applyConditionalFields() {
+      // Data Wali opsional
+      document.querySelectorAll('[data-group="wali"]').forEach(el => {
+        el.classList.toggle('hidden', !hasWali);
+      });
+      // Conditional Bansos
+      document.querySelectorAll('[data-cond-key]').forEach(el => {
+        const ctrlKey = el.dataset.condKey;
+        const eq = el.dataset.condEq;
+        const ctrl = document.querySelector(`[data-field-key="${ctrlKey}"]`);
+        const show = ctrl && ctrl.value === eq;
+        el.classList.toggle('hidden', !show);
+      });
+    }
+
+    function updateStepVisibility() {
+      document.querySelectorAll('[data-step-panel]').forEach((panel, idx) => {
+        panel.classList.toggle('hidden', idx !== currentStep);
+      });
+      renderStepper();
+      const s = STEPS[currentStep];
+      const fieldCount = s.fields.filter(f => f.key).length;
+      document.getElementById('step-meta').textContent = `Langkah ${s.id} dari ${STEPS.length}`;
+      document.getElementById('step-title').textContent = s.title;
+      document.getElementById('step-count-pill').textContent = `${fieldCount} Kolom`;
+      document.getElementById('btn-prev-step').disabled = currentStep === 0;
+      document.getElementById('btn-next-step').classList.toggle('hidden', currentStep === STEPS.length - 1);
+    }
+
+    document.getElementById('btn-prev-step').addEventListener('click', () => {
+      if (currentStep > 0) {
+        currentStep--;
+        updateStepVisibility();
+      }
+    });
+    document.getElementById('btn-next-step').addEventListener('click', () => {
+      if (currentStep < STEPS.length - 1) {
+        currentStep++;
+        updateStepVisibility();
+      }
+    });
+
+    // =========================================================================
+    // 4. LIVE IJAZAH PREVIEW & VALIDASI REAL-TIME
+    // =========================================================================
+    function getFormData() {
+      const data = {};
+      ALL_FIELDS.forEach(f => {
+        const el = document.querySelector(`[data-field-key="${f.key}"]`);
+        data[f.key] = el ? el.value.trim() : '';
+      });
+      data._verified = document.getElementById('chk-verified').checked;
+      data._hasWali = hasWali;
+      return data;
+    }
+
+    function setFormData(data) {
+      hasWali = Boolean(data._hasWali || data.wali_nama);
+      const waliChk = document.getElementById('toggle-wali');
+      if (waliChk) waliChk.checked = hasWali;
+
+      ALL_FIELDS.forEach(f => {
+        const el = document.querySelector(`[data-field-key="${f.key}"]`);
+        if (el) el.value = data[f.key] ?? '';
+      });
+      document.getElementById('chk-verified').checked = Boolean(data._verified);
+      applyConditionalFields();
+      updateLivePreviewAndProgress();
+    }
+
+    function formatTanggalIndo(iso) {
+      if (!iso) return '';
+      const parts = iso.split('-');
+      if (parts.length !== 3) return iso;
+      const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      const m = Number(parts[1]) - 1;
+      return `${Number(parts[2])} ${bulan[m] || parts[1]} ${parts[0]}`;
+    }
+
+    function updateDigitCard(id, len, target) {
+      const el = document.getElementById(id);
+      const ok = len === target;
+      el.className = `p-2.5 rounded-xl border text-center transition ${
+        ok ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : len > 0 ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-200 bg-slate-50 text-slate-500'
+      }`;
+      el.querySelector('p:last-child').textContent = ok ? `Valid (${len}/${target})` : `${len}/${target}`;
+    }
+
+    function updateLivePreviewAndProgress() {
+      const d = getFormData();
+      // Progres dari 66 kolom
+      const filled = ALL_FIELDS.filter(f => (d[f.key] || '').toString().trim() !== '').length;
+      const pct = Math.round((filled / ALL_FIELDS.length) * 100);
+      document.getElementById('progress-text').textContent = `${filled} / ${ALL_FIELDS.length} Kolom (${pct}%)`;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+
+      // Hint digit per input
+      document.querySelectorAll('[data-hint-key]').forEach(h => {
+        const key = h.dataset.hintKey;
+        const fieldDef = ALL_FIELDS.find(x => x.key === key);
+        const len = (d[key] || '').length;
+        h.textContent = `${len} / ${fieldDef.maxLen} digit`;
+        h.className = `text-[11px] tabular-nums ${len === fieldDef.maxLen ? 'text-emerald-600 font-semibold' : 'text-slate-400'}`;
+      });
+
+      // Kartu validasi 3 nomor utama
+      updateDigitCard('val-nisn', (d.nisn || '').length, 10);
+      updateDigitCard('val-nik', (d.nik || '').length, 16);
+      updateDigitCard('val-kk', (d.no_kk || '').length, 16);
+
+      // Live preview ijazah
+      document.getElementById('prev-nama').textContent = d.nama ? d.nama.toUpperCase() : '—';
+      const ttl = [d.tempat_lahir, formatTanggalIndo(d.tanggal_lahir)].filter(Boolean).join(', ');
+      document.getElementById('prev-ttl').textContent = ttl || '—';
+      document.getElementById('prev-ayah').textContent = d.ayah_nama ? d.ayah_nama.toUpperCase() : '—';
+      document.getElementById('prev-nisn').textContent = d.nisn || '—';
+      document.getElementById('prev-un').textContent = d.no_peserta_un || '—';
+      document.getElementById('prev-sekolah').textContent = d.sekolah_asal || '—';
+      document.getElementById('prev-seri').textContent = d.no_seri_ijazah || '—';
+
+      const pill = document.getElementById('prev-verified-pill');
+      if (d._verified) {
+        pill.textContent = 'Terverifikasi KK & Ijazah';
+        pill.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+      } else {
+        pill.textContent = 'Belum Diverifikasi';
+        pill.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500';
+      }
+    }
+
+    document.getElementById('chk-verified').addEventListener('change', updateLivePreviewAndProgress);
+
+    // =========================================================================
+    // 5. SIMPAN, EDIT, HAPUS & MUAT DATA CONTOH
+    // =========================================================================
+    document.getElementById('student-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const d = getFormData();
+      const labelNama = d.nama ? d.nama : '(Tanpa Nama)';
+
+      if (editingIndex !== null) {
+        records[editingIndex] = d;
+        showToast(`Data ${labelNama} berhasil diperbarui!`);
+        editingIndex = null;
+        document.getElementById('edit-mode-indicator').classList.add('hidden');
+        document.getElementById('btn-save-label').textContent = 'Kirim & Simpan ke Spreadsheet';
+      } else {
+        d.no = String(records.length + 1);
+        records.push(d);
+        showToast(`Data ${labelNama} berhasil disimpan ke database!`);
+        // Auto-kirim ke Google Sheets jika URL webhook terpasang
+        const webhookUrl = localStorage.getItem(WEBHOOK_KEY) || '';
+        if (webhookUrl) {
+          sendToWebhook(webhookUrl, d);
+        }
+      }
+
+      saveRecords();
+      resetForm();
+      renderRekap();
+    });
+
+    async function sendToWebhook(url, dataObj) {
+      try {
+        const row = ALL_FIELDS.map(f => dataObj[f.key] ?? '');
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ headers: ALL_HEADERS, row })
+        });
+        showToast('Data juga dikirim otomatis ke Google Sheets!', 'info');
+      } catch (err) {
+        showToast('Gagal mengirim ke Google Sheets. Data tetap aman di browser.', 'error');
+      }
+    }
+
+    function resetForm() {
+      editingIndex = null;
+      hasWali = false;
+      document.getElementById('edit-mode-indicator').classList.add('hidden');
+      document.getElementById('btn-save-label').textContent = 'Kirim & Simpan ke Spreadsheet';
+      const empty = { no: String(records.length + 1), penerima_kps: 'Tidak', penerima_kip: 'Tidak', layak_pip: 'Tidak', kebutuhan_khusus: 'Tidak ada' };
+      setFormData(empty);
+      currentStep = 0;
+      updateStepVisibility();
+    }
+
+    document.getElementById('btn-reset-form').addEventListener('click', resetForm);
+
+    document.getElementById('btn-load-sample').addEventListener('click', () => {
+      setFormData({
+        no: String(records.length + 1),
+        nama: 'Siti Aisyah Putri',
+        nipd: '232410045',
+        jk: 'P',
+        nisn: '0084521903',
+        tempat_lahir: 'Jambi',
+        tanggal_lahir: '2008-05-14',
+        nik: '1571075405080002',
+        agama: 'Islam',
+        no_akta: '1571-LU-18062008-0045',
+        alamat: 'Jl. Kapten Pattimura No. 45',
+        rt: '012',
+        rw: '003',
+        dusun: '-',
+        kelurahan: 'Kenali Besar',
+        kecamatan: 'Kota Baru',
+        kode_pos: '36129',
+        jenis_tinggal: 'Bersama orang tua',
+        transportasi: 'Kendaraan pribadi',
+        lintang: '-1.6101',
+        bujur: '103.5912',
+        telepon: '',
+        hp: '081278901234',
+        email: 'siti.aisyah@contoh.sch.id',
+        no_kk: '1571071203050009',
+        anak_ke: '2',
+        jml_saudara: '2',
+        ayah_nama: 'Budi Santoso',
+        ayah_tahun: '1980',
+        ayah_pendidikan: 'SMA sederajat',
+        ayah_pekerjaan: 'Wiraswasta',
+        ayah_penghasilan: 'Rp. 2.000.000 - Rp. 4.999.999',
+        ayah_nik: '1571071408800001',
+        ibu_nama: 'Rahmawati',
+        ibu_tahun: '1983',
+        ibu_pendidikan: 'D3',
+        ibu_pekerjaan: 'Bidan',
+        ibu_penghasilan: 'Rp. 2.000.000 - Rp. 4.999.999',
+        ibu_nik: '1571075203830004',
+        rombel: 'XII Keperawatan 1',
+        sekolah_asal: 'SMPN 11 Kota Jambi',
+        skhun: 'DN-10/D-SMP/13/0012345',
+        no_peserta_un: '3-26-10-01-012-045-8',
+        no_seri_ijazah: 'M-SMK/K13/26/0004512',
+        penerima_kps: 'Tidak',
+        penerima_kip: 'Ya',
+        no_kip: 'KIP-157100234',
+        nama_kip: 'Siti Aisyah Putri',
+        layak_pip: 'Ya',
+        alasan_pip: 'Pemegang PKH/KPS/KKS',
+        kebutuhan_khusus: 'Tidak ada',
+        berat_badan: '52',
+        tinggi_badan: '158',
+        lingkar_kepala: '54',
+        jarak_sekolah: '3',
+        _verified: true,
+        _hasWali: false
+      });
+      showToast('Data contoh berhasil dimuat ke formulir!', 'info');
+    });
+
+    // =========================================================================
+    // 6. TABEL REKAP DATABASE SPREADSHEET
+    // =========================================================================
+    function renderRekap() {
+      const search = document.getElementById('rekap-search').value.toLowerCase();
+      const filterRombel = document.getElementById('rekap-filter-rombel').value;
+
+      // Update opsi filter rombel
+      const rombels = [...new Set(records.map(r => r.rombel).filter(Boolean))];
+      const sel = document.getElementById('rekap-filter-rombel');
+      const prevVal = sel.value;
+      sel.innerHTML = `<option value="">Semua Rombel</option>` + rombels.map(rb => `<option value="${rb}">${rb}</option>`).join('');
+      sel.value = prevVal;
+
+      const filtered = records
+        .map((r, idx) => ({ r, idx }))
+        .filter(({ r }) => {
+          const matchRombel = !filterRombel || r.rombel === filterRombel;
+          const matchSearch = !search || [r.nama, r.nisn, r.nik, r.no_seri_ijazah, r.rombel].some(v => (v || '').toLowerCase().includes(search));
+          return matchRombel && matchSearch;
+        });
+
+      const thead = document.getElementById('rekap-thead');
+      const tbody = document.getElementById('rekap-tbody');
+      const empty = document.getElementById('rekap-empty');
+
+      if (filtered.length === 0) {
+        thead.innerHTML = '';
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      if (rekapViewMode === 'compact') {
+        thead.innerHTML = `<tr>
+          <th class="px-4 py-3">No</th>
+          <th class="px-4 py-3">Nama Siswa</th>
+          <th class="px-4 py-3">NISN</th>
+          <th class="px-4 py-3">Rombel</th>
+          <th class="px-4 py-3">No. Seri Ijazah</th>
+          <th class="px-4 py-3">Status</th>
+          <th class="px-4 py-3 text-right">Aksi</th>
+        </tr>`;
+
+        tbody.innerHTML = filtered.map(({ r, idx }) => {
+          const validDigits = (r.nisn || '').length === 10 && (r.nik || '').length === 16 && (r.no_kk || '').length === 16;
+          const badge = r._verified && validDigits
+            ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Siap Cetak</span>`
+            : `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">Perlu Cek</span>`;
+          return `<tr class="hover:bg-slate-50/80 transition">
+            <td class="px-4 py-3 tabular-nums font-medium text-slate-500">${idx + 1}</td>
+            <td class="px-4 py-3 font-semibold text-slate-900">${r.nama || '—'}</td>
+            <td class="px-4 py-3 tabular-nums text-slate-700">${r.nisn || '—'}</td>
+            <td class="px-4 py-3 text-slate-600">${r.rombel || '—'}</td>
+            <td class="px-4 py-3 tabular-nums text-slate-700">${r.no_seri_ijazah || '—'}</td>
+            <td class="px-4 py-3">${badge}</td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">
+              <button type="button" onclick="editRow(${idx})" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 hover:bg-emerald-50 transition">Edit</button>
+              <button type="button" onclick="deleteRow(${idx})" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">Hapus</button>
+            </td>
+          </tr>`;
+        }).join('');
+      } else {
+        thead.innerHTML = `<tr>
+          ${ALL_FIELDS.map(f => `<th class="px-3 py-3 whitespace-nowrap">${f.header}</th>`).join('')}
+          <th class="px-3 py-3 text-right whitespace-nowrap sticky right-0 bg-slate-50">Aksi</th>
+        </tr>`;
+        tbody.innerHTML = filtered.map(({ r, idx }) => `
+          <tr class="hover:bg-slate-50/80 transition">
+            ${ALL_FIELDS.map(f => `<td class="px-3 py-2.5 whitespace-nowrap ${f.tabular ? 'tabular-nums' : ''} text-slate-700">${f.key === 'no' ? idx + 1 : (r[f.key] || '')}</td>`).join('')}
+            <td class="px-3 py-2.5 text-right whitespace-nowrap sticky right-0 bg-white">
+              <button type="button" onclick="editRow(${idx})" class="px-2 py-1 rounded-lg text-xs font-semibold text-emerald-700 hover:bg-emerald-50">Edit</button>
+              <button type="button" onclick="deleteRow(${idx})" class="px-2 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50">Hapus</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    window.editRow = function(idx) {
+      editingIndex = idx;
+      setFormData(records[idx]);
+      document.getElementById('edit-row-no').textContent = idx + 1;
+      document.getElementById('edit-mode-indicator').classList.remove('hidden');
+      document.getElementById('btn-save-label').textContent = 'Simpan Perubahan';
+      switchMainTab('input');
+      currentStep = 0;
+      updateStepVisibility();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.deleteRow = function(idx) {
+      openConfirm('Hapus Data Siswa', `Hapus data "${records[idx].nama || 'Siswa'}" dari database?`, () => {
+        records.splice(idx, 1);
+        saveRecords();
+        renderRekap();
+        showToast('Data siswa berhasil dihapus.', 'info');
+      });
+    };
+
+    document.getElementById('rekap-search').addEventListener('input', renderRekap);
+    document.getElementById('rekap-filter-rombel').addEventListener('change', renderRekap);
+
+    document.getElementById('btn-view-compact').addEventListener('click', () => {
+      rekapViewMode = 'compact';
+      document.getElementById('btn-view-compact').className = 'px-3 py-1.5 rounded-lg bg-white text-emerald-700 shadow-sm transition';
+      document.getElementById('btn-view-all66').className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      renderRekap();
+    });
+    document.getElementById('btn-view-all66').addEventListener('click', () => {
+      rekapViewMode = 'all66';
+      document.getElementById('btn-view-all66').className = 'px-3 py-1.5 rounded-lg bg-white text-emerald-700 shadow-sm transition';
+      document.getElementById('btn-view-compact').className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      renderRekap();
+    });
+
+    document.getElementById('btn-clear-all').addEventListener('click', () => {
+      if (records.length === 0) return;
+      openConfirm('Kosongkan Database', 'Semua baris data siswa di browser akan dihapus permanen. Lanjutkan?', () => {
+        records = [];
+        saveRecords();
+        renderRekap();
+        showToast('Database berhasil dikosongkan.', 'info');
+      });
+    });
+
+    // =========================================================================
+    // 7. EXPORT CSV/EXCEL (66 KOLOM + UTF-8 BOM) & GOOGLE SHEETS
+    // =========================================================================
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      if (records.length === 0) {
+        showToast('Belum ada data untuk diekspor.', 'error');
+        return;
+      }
+      const esc = val => `"${String(val ?? '').replace(/"/g, '""')}"`;
+      const headerLine = ALL_HEADERS.map(esc).join(',');
+      const bodyLines = records.map((r, idx) =>
+        ALL_FIELDS.map(f => esc(f.key === 'no' ? idx + 1 : r[f.key])).join(',')
+      );
+      const csv = '\uFEFF' + [headerLine, ...bodyLines].join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `SIAP-E-IJAZAH-SMKS-FANIA-SALSABILA.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('File CSV/Excel 66 kolom berhasil diunduh!');
+    });
+
+    function loadWebhook() {
+      const url = localStorage.getItem(WEBHOOK_KEY) || '';
+      document.getElementById('webhook-url').value = url;
+      document.getElementById('webhook-status').textContent = url
+        ? 'Status: Terhubung — setiap simpan data akan otomatis dikirim ke Google Sheets.'
+        : 'Status: Belum terhubung (hanya menyimpan ke browser).';
+    }
+
+    document.getElementById('btn-save-webhook').addEventListener('click', () => {
+      const url = document.getElementById('webhook-url').value.trim();
+      localStorage.setItem(WEBHOOK_KEY, url);
+      loadWebhook();
+      showToast(url ? 'URL Webhook Google Sheets disimpan!' : 'Koneksi webhook dinonaktifkan.', 'info');
+    });
+
+    document.getElementById('btn-copy-gas').addEventListener('click', () => {
+      const text = document.getElementById('gas-code-block').textContent;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Kode Google Apps Script berhasil disalin!');
+    });
+
+    // =========================================================================
+    // 8. NAVIGASI TAB UTAMA & INISIALISASI
+    // =========================================================================
+    function switchMainTab(tab) {
+      ['input', 'rekap', 'export'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.main-tab-btn').forEach(btn => {
+        const active = btn.dataset.mainTab === tab;
+        btn.className = `main-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm whitespace-nowrap transition flex items-center gap-1.5 ${
+          active ? 'font-semibold bg-white text-emerald-700 shadow-sm' : 'font-medium text-slate-600 hover:text-slate-900'
+        }`;
+      });
+      if (tab === 'rekap') renderRekap();
+    }
+
+    document.querySelectorAll('.main-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchMainTab(btn.dataset.mainTab));
+    });
+
+    // Init
+    loadRecords();
+    loadWebhook();
+    renderFormSteps();
+    resetForm();
+  </script>
+</body>
+</html>
