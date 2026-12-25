@@ -18,6 +18,41 @@
   <!-- Toast Notification -->
   <div id="toast" class="fixed top-4 right-4 z-50 hidden max-w-sm rounded-xl shadow-lg border px-4 py-3 text-sm font-medium transition-all"></div>
 
+  <!-- Modal PIN Keamanan -->
+  <div id="pin-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-6 space-y-4">
+      <div class="text-center space-y-1">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center font-extrabold text-xl">
+          🔒
+        </div>
+        <h3 class="text-lg font-extrabold text-slate-900">Akses Terkunci</h3>
+        <p class="text-xs text-slate-500">Masukkan PIN Admin untuk membuka menu <span id="pin-target-name" class="font-semibold text-slate-700">Rekap Database</span>.</p>
+      </div>
+
+      <form onsubmit="verifyPin(event)" class="space-y-3">
+        <input
+          id="pin-input"
+          type="password"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="Masukkan PIN"
+          class="w-full px-4 py-2.5 text-center text-lg font-bold tracking-[0.35em] border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 tabular"
+        />
+        <p id="pin-error" class="hidden text-center text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg py-2 px-3">
+          PIN salah, silahkan ulangi
+        </p>
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" onclick="closePinModal()" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition">
+            Batal
+          </button>
+          <button type="submit" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-bold bg-teal-700 text-white hover:bg-teal-800 transition">
+            Buka
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Header -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -41,10 +76,10 @@
           Input Data Siswa
         </button>
         <button onclick="switchTab('rekap')" id="tab-rekap" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
-          Rekap Database <span id="badge-count" class="px-1.5 py-0.5 text-[11px] rounded-full bg-slate-200 text-slate-700 tabular">0</span>
+          <span id="lock-icon-rekap" class="text-[11px]">🔒</span> Rekap Database <span id="badge-count" class="px-1.5 py-0.5 text-[11px] rounded-full bg-slate-200 text-slate-700 tabular">0</span>
         </button>
-        <button onclick="switchTab('export')" id="tab-export" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
-          Export &amp; Status
+        <button onclick="switchTab('export')" id="tab-export" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+          <span id="lock-icon-export" class="text-[11px]">🔒</span> Export &amp; Status
         </button>
       </nav>
     </div>
@@ -182,12 +217,15 @@
             <option value="">Semua Rombel</option>
           </select>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
           <button type="button" onclick="toggleTableMode()" id="btn-table-mode" class="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition">
             Tampilkan Semua 66 Kolom
           </button>
           <button type="button" onclick="exportCSV()" class="px-3 py-2 text-xs font-semibold rounded-xl bg-teal-700 text-white hover:bg-teal-800 transition">
             Unduh CSV (66 Kolom)
+          </button>
+          <button type="button" onclick="lockAdminMenus()" class="px-3 py-2 text-xs font-semibold rounded-xl border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 transition">
+            🔒 Kunci Menu
           </button>
         </div>
       </div>
@@ -207,6 +245,11 @@
 
     <!-- ==================== TAB 3: EXPORT & STATUS ==================== -->
     <section id="section-export" class="hidden space-y-5">
+      <div class="flex justify-end">
+        <button type="button" onclick="lockAdminMenus()" class="px-3 py-1.5 text-xs font-semibold rounded-xl border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 transition">
+          🔒 Kunci Menu Admin
+        </button>
+      </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <!-- Status Google Sheets -->
         <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
@@ -261,6 +304,10 @@
     // URL Google Apps Script yang ditanamkan permanen
     const WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwk2XwRAuS60YU_ovWlqd7VHWZ2D5Nr_yeH09wKAcPNOSwAGd70S47ttN2ng5f4u8U/exec";
     const STORAGE_KEY = "siap_e_ijazah_db_v1";
+    const ADMIN_PIN = "1988";
+
+    let isAdminUnlocked = false;
+    let pendingTab = null;
 
     // Urutan persis 66 kolom dari BLANGKO PERSIAPAN IJAZAH.xlsx
     const HEADERS = [
@@ -421,7 +468,61 @@
       window.__toastTimer = setTimeout(() => t.classList.add("hidden"), 4500);
     }
 
+    function updateLockIcons() {
+      const icon = isAdminUnlocked ? "🔓" : "🔒";
+      document.getElementById("lock-icon-rekap").textContent = icon;
+      document.getElementById("lock-icon-export").textContent = icon;
+    }
+
+    function openPinModal(tab) {
+      pendingTab = tab;
+      document.getElementById("pin-target-name").textContent = tab === "rekap" ? "Rekap Database" : "Export & Status";
+      document.getElementById("pin-input").value = "";
+      document.getElementById("pin-error").classList.add("hidden");
+      document.getElementById("pin-modal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("pin-input").focus(), 100);
+    }
+
+    function closePinModal() {
+      document.getElementById("pin-modal").classList.add("hidden");
+      pendingTab = null;
+    }
+
+    function verifyPin(e) {
+      e.preventDefault();
+      const input = document.getElementById("pin-input").value.trim();
+      const errEl = document.getElementById("pin-error");
+      if (input === ADMIN_PIN) {
+        isAdminUnlocked = true;
+        updateLockIcons();
+        const target = pendingTab || "rekap";
+        closePinModal();
+        showToast("PIN benar. Menu admin berhasil dibuka.", "success");
+        activateTab(target);
+      } else {
+        errEl.textContent = "PIN salah, silahkan ulangi";
+        errEl.classList.remove("hidden");
+        document.getElementById("pin-input").value = "";
+        document.getElementById("pin-input").focus();
+      }
+    }
+
+    function lockAdminMenus() {
+      isAdminUnlocked = false;
+      updateLockIcons();
+      activateTab("form");
+      showToast("Menu Rekap Database & Export telah dikunci kembali.", "info");
+    }
+
     function switchTab(tab) {
+      if ((tab === "rekap" || tab === "export") && !isAdminUnlocked) {
+        openPinModal(tab);
+        return;
+      }
+      activateTab(tab);
+    }
+
+    function activateTab(tab) {
       ["form", "rekap", "export"].forEach(id => {
         document.getElementById("section-" + id).classList.toggle("hidden", id !== tab);
         const btn = document.getElementById("tab-" + id);
@@ -691,7 +792,7 @@
       formData = { ...db[idx] };
       editingIndex = idx;
       document.getElementById("editing-indicator").classList.remove("hidden");
-      switchTab("form");
+      activateTab("form");
       currentStep = 0;
       renderStep();
     }
@@ -729,8 +830,8 @@
 
     // Init
     saveDB(getDB());
+    updateLockIcons();
     renderStep();
   </script>
 </body>
 </html>
-```[cite: 2]
