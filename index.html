@@ -106,7 +106,7 @@
           <div class="flex-1 md:w-48">
             <div class="flex justify-between text-[11px] font-semibold text-slate-500 mb-1">
               <span>Progres Pengisian</span>
-              <span id="progress-text" class="tabular text-teal-700">0 / 66</span>
+              <span id="progress-text" class="tabular text-teal-700">0 / 65</span>
             </div>
             <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
               <div id="progress-bar" class="bg-teal-600 h-full w-0 transition-all duration-300"></div>
@@ -132,12 +132,12 @@
                 <p id="step-meta" class="text-[11px] font-bold uppercase tracking-wider text-teal-700">Langkah 1 dari 7</p>
                 <h2 id="step-title" class="text-xl font-bold text-slate-900">Identitas &amp; Kependudukan</h2>
               </div>
-              <span id="step-count" class="px-2.5 py-1 text-xs font-semibold rounded-full bg-slate-100 text-slate-600 self-start sm:self-auto">10 Kolom</span>
+              <span id="step-count" class="px-2.5 py-1 text-xs font-semibold rounded-full bg-slate-100 text-slate-600 self-start sm:self-auto">9 Kolom</span>
             </div>
 
             <div class="mb-5 p-3 rounded-xl bg-teal-50/70 border border-teal-100 text-xs text-teal-900 flex items-start gap-2">
               <span class="font-bold">Info:</span>
-              <span>Tidak ada kolom yang wajib diisi penuh. Data apa pun yang Anda ketik—meski hanya sebagian—akan langsung tersimpan ke <b>Database Lokal</b> dan terkirim otomatis ke <b>Google Sheets</b> saat menekan tombol <b>Kirim &amp; Simpan ke Spreadsheet</b>.</span>
+              <span>Nomor urut dibuat <b>otomatis</b> oleh sistem (tidak perlu diisi). Hanya kolom <b>Nama Lengkap (<span class="text-rose-600">*</span>)</b> yang wajib diisi agar data dapat dikirim ke <b>Database Lokal</b> dan <b>Google Sheets</b>.</span>
             </div>
 
             <div id="fields-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -324,13 +324,15 @@
       "Jml. Saudara Kandung", "Jarak Rumah ke Sekolah (KM)"
     ];
 
+    // Kolom yang diinput manual (65 kolom; kolom "No" disembunyikan & diisi otomatis)
+    const INPUT_HEADERS = HEADERS.filter(h => h !== "No");
+
     const STEPS = [
       {
         title: "Identitas & Kependudukan",
         short: "Identitas",
         fields: [
-          { key: "No", label: "No", type: "text", badge: "Otomatis / Opsional" },
-          { key: "Nama", label: "Nama Lengkap", type: "text", badge: "Kritis Ijazah / KK" },
+          { key: "Nama", label: "Nama Lengkap", type: "text", badge: "Wajib • Ijazah / KK", required: true },
           { key: "NIPD", label: "NIPD", type: "text", badge: "Sekolah" },
           { key: "JK", label: "Jenis Kelamin", type: "select", options: ["", "L", "P"], badge: "KK" },
           { key: "NISN", label: "NISN (10 Digit)", type: "text", badge: "Kritis Ijazah" },
@@ -557,6 +559,7 @@
     }
 
     function badgeColor(text) {
+      if (text.includes("Wajib")) return "bg-rose-50 text-rose-700 border-rose-200";
       if (text.includes("Kritis")) return "bg-amber-50 text-amber-800 border-amber-200";
       if (text.includes("KK")) return "bg-teal-50 text-teal-700 border-teal-200";
       if (text.includes("Ijazah")) return "bg-indigo-50 text-indigo-700 border-indigo-200";
@@ -577,16 +580,18 @@
         const val = formData[f.key] !== undefined ? String(formData[f.key]) : "";
         const safeKey = f.key.replace(/"/g, "&quot;");
         const safeVal = val.replace(/"/g, "&quot;");
+        const reqAttr = f.required ? "required" : "";
+        const reqMark = f.required ? `<span class="text-rose-600 font-bold">*</span>` : "";
         const inputHtml = f.type === "select"
-          ? `<select data-key="${safeKey}" onchange="handleInput(this)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+          ? `<select data-key="${safeKey}" ${reqAttr} onchange="handleInput(this)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
               ${f.options.map(opt => `<option value="${opt}" ${val === opt ? "selected" : ""}>${opt || "-- Pilih --"}</option>`).join("")}
             </select>`
-          : `<input type="${f.type}" data-key="${safeKey}" value="${safeVal}" oninput="handleInput(this)" placeholder="Isi ${f.label}" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 tabular" />`;
+          : `<input type="${f.type}" data-key="${safeKey}" value="${safeVal}" ${reqAttr} oninput="handleInput(this)" placeholder="Isi ${f.label}" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 tabular" />`;
 
         return `
           <div class="space-y-1">
             <div class="flex items-center justify-between gap-2">
-              <label class="text-xs font-semibold text-slate-700">${f.label}</label>
+              <label class="text-xs font-semibold text-slate-700">${f.label} ${reqMark}</label>
               <span class="px-1.5 py-0.5 text-[10px] font-semibold rounded border ${badgeColor(f.badge)}">${f.badge}</span>
             </div>
             ${inputHtml}
@@ -603,9 +608,9 @@
     }
 
     function updateProgress() {
-      const filled = HEADERS.filter(h => (formData[h] || "").toString().trim() !== "").length;
-      document.getElementById("progress-text").textContent = `${filled} / ${HEADERS.length}`;
-      document.getElementById("progress-bar").style.width = `${Math.round((filled / HEADERS.length) * 100)}%`;
+      const filled = INPUT_HEADERS.filter(h => (formData[h] || "").toString().trim() !== "").length;
+      document.getElementById("progress-text").textContent = `${filled} / ${INPUT_HEADERS.length}`;
+      document.getElementById("progress-bar").style.width = `${Math.round((filled / INPUT_HEADERS.length) * 100)}%`;
     }
 
     function updatePreview() {
@@ -647,7 +652,6 @@
 
     function loadSampleData() {
       formData = {
-        "No": "1",
         "Nama": "SITI NURHALIZA",
         "NIPD": "2324001",
         "JK": "P",
@@ -687,6 +691,22 @@
     }
 
     async function submitData() {
+      // Validasi wajib kolom Nama Lengkap
+      const nama = (formData["Nama"] || "").toString().trim();
+      if (!nama) {
+        currentStep = 0;
+        renderStep();
+        showToast("Nama Lengkap wajib diisi! Tidak dapat mengirim data jika Nama masih kosong.", "error");
+        setTimeout(() => {
+          const namaInput = document.querySelector('[data-key="Nama"]');
+          if (namaInput) {
+            namaInput.focus();
+            namaInput.classList.add("ring-2", "ring-rose-500", "border-rose-500");
+          }
+        }, 50);
+        return;
+      }
+
       const btn = document.getElementById("btn-submit");
       const originalText = btn.innerHTML;
       btn.disabled = true;
@@ -695,11 +715,11 @@
       const db = getDB();
       const record = {};
       HEADERS.forEach(h => {
-        record[h] = formData[h] !== undefined ? String(formData[h]) : "";
+        record[h] = formData[h] !== undefined ? String(formData[h]).trim() : "";
       });
-      if (!record["No"]) {
-        record["No"] = String(editingIndex !== null ? editingIndex + 1 : db.length + 1);
-      }
+
+      // Nomor urut selalu dibuat otomatis
+      record["No"] = String(editingIndex !== null ? editingIndex + 1 : db.length + 1);
 
       if (editingIndex !== null) {
         db[editingIndex] = record;
